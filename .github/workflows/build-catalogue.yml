@@ -3,6 +3,8 @@ name: Build film catalogue
 on:
   push:
     branches: [main]
+    paths:
+      - 'scripts/build_catalogue.py'
   workflow_dispatch:
   schedule:
     - cron: "17 5 1 * *"
