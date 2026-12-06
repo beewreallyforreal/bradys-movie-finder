@@ -359,14 +359,14 @@ document.querySelectorAll(".options").forEach(group => {
   });
 });
 
-// Star rating: selecting a star highlights that rating only.
+// Star rating: selecting a star highlights it and every lower rating.
 document.querySelectorAll(".star").forEach(star => {
   star.addEventListener("click", () => {
     rating = Number(star.dataset.value);
 
     document.querySelectorAll(".star").forEach(item => {
       const value = Number(item.dataset.value);
-      item.classList.toggle("active", value === rating);
+      item.classList.toggle("active", value <= rating);
     });
 
     document.getElementById("ratingLabel").textContent =
