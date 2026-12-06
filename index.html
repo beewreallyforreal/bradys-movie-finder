@@ -194,6 +194,20 @@ main {
 .catalogue-status { color:#aaa; text-align:center; line-height:1.6; padding:18px; }
 .catalogue-status a { color:#eee; }
 .count-label { color:#888; text-align:center; font-size:13px; margin:12px 0; }
+
+.nicheness-control { max-width:760px; margin:0 auto; padding:18px 20px; background:#202020; border:1px solid #484848; border-radius:10px; }
+.nicheness-range { width:100%; margin:18px 0 10px; accent-color:#e0c34a; cursor:pointer; }
+.nicheness-labels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; font-size:13px; }
+.nicheness-labels span { padding:9px 5px; border:1px solid #555; border-radius:7px; color:#aaa; }
+.nicheness-labels .popular { border-color:#398b54; color:#80d99a; }
+.nicheness-labels .broad { border-color:#a58c2f; color:#e8d36a; }
+.nicheness-labels .niche { border-color:#a34444; color:#ed8b8b; }
+.nicheness-labels .active { background:#303030; box-shadow:0 0 0 1px currentColor inset; color:#fff; }
+.nicheness-current { text-align:center; color:#bbb; font-size:13px; margin-top:10px; }
+.pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin:20px 0; color:#aaa; font-size:13px; }
+.pagination button { background:#292929; color:#eee; border:1px solid #666; border-radius:6px; padding:9px 14px; cursor:pointer; }
+.pagination button:disabled { opacity:.35; cursor:not-allowed; }
+
 </style>
 </head>
 
@@ -290,6 +304,20 @@ main {
     </div>
   </section>
 
+
+  <section class="section">
+    <h2>07 — Choose how niche</h2>
+    <div class="nicheness-control">
+      <input class="nicheness-range" id="nichenessRange" type="range" min="0" max="2" step="1" value="1" aria-label="Choose movie visibility: popular, broad, or niche">
+      <div class="nicheness-labels" id="nichenessLabels">
+        <span class="popular">● Popular</span>
+        <span class="broad active">● Broad</span>
+        <span class="niche">● Niche</span>
+      </div>
+      <div class="nicheness-current" id="nichenessCurrent">Broad — a mix of familiar and less widely known films</div>
+    </div>
+  </section>
+
   <button class="search-button" id="searchButton">
     Find Movies
   </button>
@@ -302,10 +330,11 @@ main {
 
 
   <section class="section" id="movieResultsSection" aria-live="polite">
-    <h2>07 — Your movie matches</h2>
+    <h2>08 — Your movie matches</h2>
     <div id="catalogueStatus" class="catalogue-status">The film catalogue will appear here once its first build has completed.</div>
     <div id="movieCount" class="count-label"></div>
     <div id="movieResults" class="results"></div>
+    <div id="moviePagination" class="pagination" hidden></div>
   </section>
 </main>
 
@@ -418,6 +447,24 @@ document.getElementById("searchButton").addEventListener("click", () => {
   const writeStore = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   let catalogue = null;
   let loaded = false;
+  let currentMatches = [];
+  let currentPage = 1;
+  const pageSize = 50;
+  let nicheness = 1;
+  const nichenessDescriptions = [
+    "Popular — the most widely represented films",
+    "Broad — a mix of familiar and less widely known films",
+    "Niche — the least widely represented films"
+  ];
+
+  const range = document.getElementById("nichenessRange");
+  const nichenessCurrent = document.getElementById("nichenessCurrent");
+  const nichenessLabels = Array.from(document.querySelectorAll("#nichenessLabels span"));
+  range.addEventListener("input", () => {
+    nicheness = Number(range.value);
+    nichenessCurrent.textContent = nichenessDescriptions[nicheness];
+    nichenessLabels.forEach((label, index) => label.classList.toggle("active", index === nicheness));
+  });
 
   function selectedValues(group) {
     return Array.from(document.querySelectorAll('[data-group="' + group + '"] .option.selected'))
@@ -432,6 +479,10 @@ document.getElementById("searchButton").addEventListener("click", () => {
     if (!("DecompressionStream" in window)) throw new Error("This browser does not support the compressed catalogue format.");
     const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
     catalogue = await new Response(stream).json();
+    const ranked = [...catalogue.films].sort((a, b) => Number(b.wikidata_sitelinks || b.sitelinks || 0) - Number(a.wikidata_sitelinks || a.sitelinks || 0));
+    const firstCut = Math.ceil(ranked.length / 3);
+    const secondCut = Math.ceil(ranked.length * 2 / 3);
+    ranked.forEach((film, index) => { film.nichenessBand = index < firstCut ? 0 : index < secondCut ? 1 : 2; });
     loaded = true;
     return catalogue;
   }
@@ -460,6 +511,26 @@ document.getElementById("searchButton").addEventListener("click", () => {
     if (filters.rating && (!filmRating || Math.abs(filmRating - filters.rating) > 1)) return false;
     if (filters.optional.length && !(collections[film.id] || []).some(x => filters.optional.includes(x))) return false;
     return true;
+  }
+
+  function renderPage(ratings, collections, optionalCategory) {
+    results.replaceChildren();
+    const start = (currentPage - 1) * pageSize;
+    currentMatches.slice(start, start + pageSize).forEach(film => results.appendChild(makeCard(film, ratings, collections, optionalCategory)));
+    const pagination = document.getElementById("moviePagination");
+    const pageCount = Math.max(1, Math.ceil(currentMatches.length / pageSize));
+    pagination.hidden = currentMatches.length <= pageSize;
+    pagination.replaceChildren();
+    if (pageCount > 1) {
+      const previous = document.createElement("button");
+      previous.textContent = "Previous"; previous.disabled = currentPage === 1;
+      previous.addEventListener("click", () => { currentPage--; renderPage(ratings, collections, optionalCategory); });
+      const label = document.createElement("span"); label.textContent = "Page " + currentPage + " of " + pageCount;
+      const next = document.createElement("button");
+      next.textContent = "Next"; next.disabled = currentPage === pageCount;
+      next.addEventListener("click", () => { currentPage++; renderPage(ratings, collections, optionalCategory); });
+      pagination.append(previous, label, next);
+    }
   }
 
   function makeCard(film, ratings, collections, optionalCategory) {
@@ -545,7 +616,8 @@ document.getElementById("searchButton").addEventListener("click", () => {
         perception: selectedValues("Perception"),
         company: selectedValues("Company"),
         optional: selectedValues("Optional"),
-        rating: Number(rating || 0)
+        rating: Number(rating || 0),
+        nicheness: nicheness
       };
       if (filters.perception.length) {
         status.textContent = "Public-perception labels are not populated yet. This filter is intentionally unavailable until each label has reliable, attributable evidence.";
@@ -553,16 +625,13 @@ document.getElementById("searchButton").addEventListener("click", () => {
       }
       const ratings = readStore(ratingsKey);
       const collections = readStore(collectionsKey);
-      const matches = data.films.filter(film => matchesFilm(film, filters, ratings, collections));
+      const matches = data.films.filter(film => film.nichenessBand === filters.nicheness && matchesFilm(film, filters, ratings, collections));
+      currentMatches = matches;
+      currentPage = 1;
       status.textContent = matches.length ? "Showing matches from the Wikidata film catalogue." : "No films match every selected filter. Try removing one or more filters.";
       count.textContent = matches.length.toLocaleString() + " matching films • " + data.actual_count.toLocaleString() + " films in catalogue";
-      matches.slice(0, 100).forEach(film => results.appendChild(makeCard(film, ratings, collections, filters.optional[0] || "")));
-      if (matches.length > 100) {
-        const note = document.createElement("p");
-        note.className = "catalogue-status";
-        note.textContent = "Showing the first 100 matches. Narrow your filters to see more relevant results.";
-        results.appendChild(note);
-      }
+      renderPage(ratings, collections, filters.optional[0] || "");
+      count.textContent = matches.length.toLocaleString() + " matching films • page " + currentPage + " of " + Math.max(1, Math.ceil(matches.length / pageSize)) + " • " + data.actual_count.toLocaleString() + " films in catalogue";
       document.getElementById("movieResultsSection").scrollIntoView({behavior:"smooth",block:"start"});
     } catch (error) {
       status.textContent = error.message + " Open the repository's Actions tab and run “Build film catalogue”.";
