@@ -454,9 +454,25 @@ document.getElementById("searchButton").addEventListener("click", () => {
     return catalogue;
   }
 
+  function hasTerm(values, term) {
+    const aliases = {
+      "Sci-Fi": ["science fiction", "sci-fi"],
+      "Animation": ["animation", "animated"],
+      "Action": ["action"],
+      "Horror": ["horror"],
+      "Comedy": ["comedy"],
+      "Drama": ["drama"],
+      "Thriller": ["thriller"],
+      "Romance": ["romance"],
+      "Fantasy": ["fantasy"]
+    };
+    const needles = aliases[term] || [term];
+    return (values || []).some(value => needles.some(n => value.toLowerCase().includes(n.toLowerCase())));
+  }
+
   function matchesFilm(film, filters, ratings, collections) {
-    if (filters.genre.length && !filters.genre.some(g => film.genres.some(x => x.toLowerCase().includes(g.toLowerCase())))) return false;
-    if (filters.subgenre.length && !filters.subgenre.some(g => film.genres.some(x => x.toLowerCase().includes(g.toLowerCase())))) return false;
+    if (filters.genre.length && !filters.genre.some(g => hasTerm(film.genres, g))) return false;
+    if (filters.subgenre.length && !filters.subgenre.some(g => hasTerm(film.subgenres, g))) return false;
     if (filters.company.length && !filters.company.some(c => film.production_companies.some(x => x.toLowerCase().includes(c.toLowerCase())))) return false;
     if (filters.rating && Number(ratings[film.id] || 0) < filters.rating) return false;
     if (filters.optional.length && !(collections[film.id] || []).some(x => filters.optional.includes(x))) return false;
@@ -546,7 +562,7 @@ document.getElementById("searchButton").addEventListener("click", () => {
         perception: selectedValues("Perception"),
         company: selectedValues("Company"),
         optional: selectedValues("Optional"),
-        rating: Number(window.rating || 0)
+        rating: Number(rating || 0)
       };
       if (filters.perception.length) {
         status.textContent = "Public-perception labels are not populated yet. This filter is intentionally unavailable until each label has reliable, attributable evidence.";
