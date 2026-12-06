@@ -2,6 +2,9 @@ name: Build film catalogue
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
   schedule:
     - cron: "17 5 1 * *"
 
@@ -19,6 +22,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check requests
       - name: Build balanced 100,000-film catalogue
         run: python scripts/build_catalogue.py
       - name: Commit catalogue
