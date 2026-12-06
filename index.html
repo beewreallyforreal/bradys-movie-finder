@@ -71,6 +71,13 @@ main {
   margin-bottom: 34px;
 }
 
+.subgenre-hint {
+  text-align: center;
+  color: #888888;
+  font-size: 13px;
+  margin: 15px 0 0;
+}
+
 .section h2 {
   font-size: 17px;
   color: #dddddd;
@@ -245,6 +252,7 @@ main {
   <section class="section">
     <h2>02 — Choose a subgenre</h2>
     <div class="options" data-group="Subgenre" id="subgenreOptions"></div>
+    <p class="subgenre-hint" id="subgenreHint">You need to pick a genre first</p>
   </section>
 
   <section class="section">
@@ -311,7 +319,7 @@ main {
   <div id="summary">
     Your selected preferences will appear here.
     <br>
-    Movie catalogue connection coming soon.
+    Choose your preferences, then find matching films from the catalogue.
   </div>
 
 
@@ -343,6 +351,7 @@ function renderSubgenres(genre) {
   const group = document.getElementById("subgenreOptions");
   group.replaceChildren();
   delete selections.Subgenre;
+  document.getElementById("subgenreHint").hidden = true;
 
   (subgenresByGenre[genre] || []).forEach(value => {
     const button = document.createElement("button");
@@ -398,27 +407,6 @@ document.querySelectorAll(".star").forEach(star => {
   });
 });
 
-// Demo search summary. This does not connect a real movie database.
-document.getElementById("searchButton").addEventListener("click", () => {
-  const output = [];
-
-  for (const [group, values] of Object.entries(selections)) {
-    output.push(group + ": " + values.join(", "));
-  }
-
-  if (rating) output.push("Personal rating: " + rating + "/10 (±1 star)");
-
-  document.getElementById("summary").textContent =
-    output.length
-      ? "Your preferences: " + output.join(" | ") +
-        ". A movie database still needs to be connected."
-      : "Choose some preferences to begin.";
-
-  document.getElementById("summary").scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
-});
 </script>
 
 
@@ -611,6 +599,9 @@ document.getElementById("searchButton").addEventListener("click", () => {
       count.textContent = matches.length.toLocaleString() + " matching films • " + data.actual_count.toLocaleString() + " films in catalogue";
       renderPage(ratings, collections, filters.optional[0] || "");
       count.textContent = matches.length.toLocaleString() + " matching films • page " + currentPage + " of " + Math.max(1, Math.ceil(matches.length / pageSize)) + " • " + data.actual_count.toLocaleString() + " films in catalogue";
+      document.getElementById("summary").textContent = matches.length
+        ? "Found " + matches.length.toLocaleString() + " movies matching your selected preferences."
+        : "No movies matched those preferences. Try changing or removing a filter.";
       document.getElementById("movieResultsSection").scrollIntoView({behavior:"smooth",block:"start"});
     } catch (error) {
       status.textContent = error.message + " Open the repository's Actions tab and run “Build film catalogue”.";
