@@ -19,7 +19,7 @@ SESSION.headers.update({"User-Agent": USER_AGENT, "Accept": "application/sparql-
 
 def query_page(offset, limit, order):
     query = f"""
-    SELECT ?film ?filmLabel ?date ?sitelinks
+    SELECT ?film ?filmLabel ?date ?sitelinks ?tmdbId
       (GROUP_CONCAT(DISTINCT ?genreLabel; separator="|") AS ?genres)
       (GROUP_CONCAT(DISTINCT ?countryLabel; separator="|") AS ?countries)
       (GROUP_CONCAT(DISTINCT ?companyLabel; separator="|") AS ?companies)
@@ -28,6 +28,7 @@ def query_page(offset, limit, order):
       ?film wdt:P31/wdt:P279* wd:Q11424;
             wdt:P577 ?date;
             wikibase:sitelinks ?sitelinks.
+      OPTIONAL {{ ?film wdt:P4947 ?tmdbId. }}
       OPTIONAL {{ ?film wdt:P136 ?genre. ?genre rdfs:label ?genreLabel. FILTER(LANG(?genreLabel)="en") }}
       OPTIONAL {{ ?film wdt:P495 ?country. ?country rdfs:label ?countryLabel. FILTER(LANG(?countryLabel)="en") }}
       OPTIONAL {{ ?film wdt:P272 ?company. ?company rdfs:label ?companyLabel. FILTER(LANG(?companyLabel)="en") }}
@@ -35,7 +36,7 @@ def query_page(offset, limit, order):
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
       FILTER(YEAR(?date) >= 1880 && YEAR(?date) <= 2035)
     }}
-    GROUP BY ?film ?filmLabel ?date ?sitelinks
+    GROUP BY ?film ?filmLabel ?date ?sitelinks ?tmdbId
     ORDER BY {order}
     LIMIT {limit} OFFSET {offset}
     """
@@ -87,6 +88,7 @@ def parse(row):
         "id": qid,
         "title": title,
         "year": year,
+        "tmdb_id": int(row["tmdbId"]["value"]) if row.get("tmdbId", {}).get("value", "").isdigit() else None,
         "genres": split_values(row.get("genres", {}).get("value", "")),
         "subgenres": infer_subgenres(split_values(row.get("genres", {}).get("value", ""))),
         "countries": split_values(row.get("countries", {}).get("value", "")),
@@ -176,8 +178,11 @@ def main():
     niche = collect("niche", "?sitelinks ?film", 55_000)
     broad = collect("broad", "?film", 55_000)
     films = balanced_select(popular, niche, broad)
+    tmdb_id_count = sum(1 for film in films if film.get("tmdb_id"))
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "tmdb_id_count": tmdb_id_count,
+        "tmdb_id_coverage_percent": round(tmdb_id_count / len(films) * 100, 2),
         "target_count": TARGET,
         "actual_count": len(films),
         "selection_method": {
