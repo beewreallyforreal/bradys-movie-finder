@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brady's Selection Movie Finder</title>
+
+<style>
+:root {
+  --bg: #171717;
+  --panel: #222222;
+  --panel-hover: #292929;
+  --text: #c5c5c5;
+  --muted: #777777;
+  --white: #ffffff;
+  --border: #555555;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.hero {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(23,23,23,.97);
+  text-align: center;
+  padding: 36px 20px 25px;
+  border-bottom: 1px solid #303030;
+  transition: padding .35s ease;
+}
+
+.hero h1 {
+  color: #eeeeee;
+  font-size: clamp(25px, 4vw, 38px);
+  margin: 0 0 15px;
+  letter-spacing: .5px;
+}
+
+.intro {
+  max-width: 850px;
+  margin: auto;
+  color: #858585;
+  font-size: 15px;
+  line-height: 1.7;
+  max-height: 150px;
+  opacity: 1;
+  overflow: hidden;
+  transition: max-height .35s ease, opacity .25s ease,
+              margin .35s ease;
+}
+
+.hero.compact {
+  padding: 12px 20px;
+}
+
+.hero.compact h1 {
+  font-size: 23px;
+  margin: 0;
+}
+
+.hero.compact .intro {
+  max-height: 0;
+  opacity: 0;
+  margin: 0 auto;
+}
+
+main {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 35px 22px 65px;
+}
+
+.section {
+  margin-bottom: 34px;
+}
+
+.section h2 {
+  font-size: 17px;
+  color: #dddddd;
+  font-weight: 500;
+  margin: 0 0 15px;
+  letter-spacing: .4px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+
+.option {
+  min-height: 53px;
+  padding: 15px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease,
+              background .18s ease, color .18s ease,
+              box-shadow .18s ease;
+}
+
+.option:hover {
+  transform: translateY(-3px) scale(1.015);
+  border-color: #eeeeee;
+  background: var(--panel-hover);
+  color: #ffffff;
+  box-shadow: 0 5px 15px rgba(0,0,0,.25);
+}
+
+.option.selected {
+  transform: none;
+  border: 2px solid #ffffff;
+  background: #303030;
+  color: #ffffff;
+  padding: 14px 11px;
+}
+
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin: 22px 0 10px;
+}
+
+.star {
+  border: 0;
+  background: transparent;
+  color: #626262;
+  font-size: 30px;
+  cursor: pointer;
+  transition: transform .18s ease, color .18s ease;
+}
+
+.star:hover {
+  transform: translateY(-3px) scale(1.12);
+  color: #ffffff;
+}
+
+.star.active { color: #ffffff; }
+
+.rating-label {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 20px;
+}
+
+.search-button {
+  display: block;
+  width: min(100%, 300px);
+  margin: 45px auto 15px;
+  padding: 16px;
+  border: 2px solid #eeeeee;
+  border-radius: 8px;
+  background: #eeeeee;
+  color: #171717;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.search-button:hover {
+  background: transparent;
+  color: white;
+  transform: translateY(-2px);
+}
+
+#summary {
+  text-align: center;
+  color: #999999;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 20px;
+}
+
+footer {
+  text-align: center;
+  color: #505050;
+  font-size: 12px;
+  padding: 35px 15px;
+}
+
+@media(max-width: 550px) {
+  main { padding: 25px 15px 50px; }
+  .options { grid-template-columns: repeat(2, 1fr); }
+  .hero { padding: 25px 15px 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="hero" id="hero">
+  <h1>Brady's Selection Movie Finder</h1>
+  <p class="intro">
+    I love movies, and I love watching new movies. To me it doesn't
+    matter what category they fit into, but sometimes I am looking
+    for something specific. I created this website in order to allow
+    people to craft the movie they want based off of popular
+    perception and pre-existing labelling.
+  </p>
+</header>
+
+<main>
+
+  <section class="section">
+    <h2>01 — Choose a genre</h2>
+    <div class="options" data-group="Genre">
+      <button class="option">Horror</button>
+      <button class="option">Comedy</button>
+      <button class="option">Action</button>
+      <button class="option">Drama</button>
+      <button class="option">Thriller</button>
+      <button class="option">Romance</button>
+      <button class="option">Sci-Fi</button>
+      <button class="option">Fantasy</button>
+      <button class="option">Animation</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>02 — Choose a subgenre</h2>
+    <div class="options" data-group="Subgenre">
+      <button class="option">Psychological</button>
+      <button class="option">Slasher</button>
+      <button class="option">Supernatural</button>
+      <button class="option">Found Footage</button>
+      <button class="option">Body Horror</button>
+      <button class="option">Creature Feature</button>
+      <button class="option">Folk Horror</button>
+      <button class="option">Cosmic Horror</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>03 — Public perception</h2>
+    <div class="options" data-group="Perception">
+      <button class="option">Cult Classic</button>
+      <button class="option">Critically Acclaimed</button>
+      <button class="option">Underrated</button>
+      <button class="option">Nostalgic</button>
+      <button class="option">Divisive</button>
+      <button class="option">Audience Favorite</button>
+      <button class="option">Forgotten Gem</button>
+      <button class="option">Influential</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>04 — Production company</h2>
+    <div class="options" data-group="Company">
+      <button class="option">Marvel</button>
+      <button class="option">DC</button>
+      <button class="option">Disney</button>
+      <button class="option">Pixar</button>
+      <button class="option">DreamWorks</button>
+      <button class="option">Warner Bros.</button>
+      <button class="option">Blumhouse</button>
+      <button class="option">A24</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>05 — Minimum personal rating</h2>
+    <div class="rating" id="rating">
+      <button class="star" data-value="1">★</button>
+      <button class="star" data-value="2">★</button>
+      <button class="star" data-value="3">★</button>
+      <button class="star" data-value="4">★</button>
+      <button class="star" data-value="5">★</button>
+      <button class="star" data-value="6">★</button>
+      <button class="star" data-value="7">★</button>
+      <button class="star" data-value="8">★</button>
+      <button class="star" data-value="9">★</button>
+      <button class="star" data-value="10">★</button>
+    </div>
+    <div class="rating-label" id="ratingLabel">
+      No rating selected
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>06 — Optional category</h2>
+    <div class="options" data-group="Optional" data-optional="true">
+      <button class="option">Favourites</button>
+      <button class="option">Comfort Movies</button>
+      <button class="option">Guilty Pleasures</button>
+      <button class="option">Late-Night Watch</button>
+    </div>
+  </section>
+
+  <button class="search-button" id="searchButton">
+    Find Movies
+  </button>
+
+  <div id="summary">
+    Your selected preferences will appear here.
+    <br>
+    Movie catalogue connection coming soon.
+  </div>
+
+</main>
+
+<footer>
+  for inquiries reach out at [PLACEHOLDER]
+</footer>
+
+<script>
+const selections = {};
+let rating = 0;
+
+// Category selection
+document.querySelectorAll(".options").forEach(group => {
+  const groupName = group.dataset.group;
+  const isOptional = group.dataset.optional === "true";
+
+  group.querySelectorAll(".option").forEach(button => {
+    button.addEventListener("click", () => {
+      const value = button.textContent.trim();
+
+      if (isOptional) {
+        // Optional category can be selected and deselected.
+        if (button.classList.contains("selected")) {
+          button.classList.remove("selected");
+          delete selections[groupName];
+        } else {
+          group.querySelectorAll(".option").forEach(option =>
+            option.classList.remove("selected")
+          );
+          button.classList.add("selected");
+          selections[groupName] = [value];
+        }
+      } else {
+        // Main selections stay selected once clicked.
+        if (!button.classList.contains("selected")) {
+          button.classList.add("selected");
+          if (!selections[groupName]) selections[groupName] = [];
+          selections[groupName].push(value);
+        }
+      }
+    });
+  });
+});
+
+// Star rating: selecting a star lights up all stars before it.
+document.querySelectorAll(".star").forEach(star => {
+  star.addEventListener("click", () => {
+    rating = Number(star.dataset.value);
+
+    document.querySelectorAll(".star").forEach(item => {
+      const value = Number(item.dataset.value);
+      item.classList.toggle("active", value <= rating);
+    });
+
+    document.getElementById("ratingLabel").textContent =
+      "Minimum rating: " + rating + "/10";
+  });
+});
+
+// Scroll behavior: collapse the introduction.
+window.addEventListener("scroll", () => {
+  document.getElementById("hero").classList.toggle(
+    "compact",
+    window.scrollY > 80
+  );
+});
+
+// Demo search summary. This does not connect a real movie database.
+document.getElementById("searchButton").addEventListener("click", () => {
+  const output = [];
+
+  for (const [group, values] of Object.entries(selections)) {
+    output.push(group + ": " + values.join(", "));
+  }
+
+  if (rating) output.push("Minimum rating: " + rating + "/10");
+
+  document.getElementById("summary").textContent =
+    output.length
+      ? "Your preferences: " + output.join(" | ") +
+        ". A movie database still needs to be connected."
+      : "Choose some preferences to begin.";
+
+  document.getElementById("summary").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+});
+</script>
+
+</body>
+</html>
