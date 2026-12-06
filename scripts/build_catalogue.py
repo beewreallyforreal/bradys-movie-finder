@@ -58,6 +58,20 @@ def query_page(offset, limit, order):
 def split_values(value):
     return sorted({x.strip() for x in (value or "").split("|") if x.strip()})
 
+def infer_subgenres(genres):
+    rules = {
+        "Slasher": ["slasher"],
+        "Psychological": ["psychological thriller", "psychological horror"],
+        "Supernatural": ["supernatural"],
+        "Found Footage": ["found footage"],
+        "Body Horror": ["body horror"],
+        "Creature Feature": ["monster movie", "creature film", "kaiju"],
+        "Folk Horror": ["folk horror"],
+        "Cosmic Horror": ["cosmic horror", "lovecraftian"],
+    }
+    lowered = [g.casefold() for g in genres]
+    return [label for label, needles in rules.items() if any(n in g for g in lowered for n in needles)]
+
 def parse(row):
     uri = row["film"]["value"]
     qid = uri.rsplit("/", 1)[-1]
@@ -74,6 +88,7 @@ def parse(row):
         "title": title,
         "year": year,
         "genres": split_values(row.get("genres", {}).get("value", "")),
+        "subgenres": infer_subgenres(split_values(row.get("genres", {}).get("value", ""))),
         "countries": split_values(row.get("countries", {}).get("value", "")),
         "production_companies": split_values(row.get("companies", {}).get("value", "")),
         "directors": split_values(row.get("directors", {}).get("value", "")),
