@@ -172,9 +172,9 @@ def balanced_select(popular, niche, broad):
 
 def main():
     os.makedirs("data", exist_ok=True)
-    popular = collect("popular", "DESC(?sitelinks) ?film", 50_000)
-    niche = collect("niche", "?sitelinks ?film", 50_000)
-    broad = collect("broad", "?film", 50_000)
+    popular = collect("popular", "DESC(?sitelinks) ?film", 55_000)
+    niche = collect("niche", "?sitelinks ?film", 55_000)
+    broad = collect("broad", "?film", 55_000)
     films = balanced_select(popular, niche, broad)
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
