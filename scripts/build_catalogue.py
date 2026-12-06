@@ -108,11 +108,13 @@ def balanced_select(popular, niche, broad):
     chosen = {}
     def add(pool, amount, key):
         candidates = sorted(pool, key=key, reverse=True)
+        added = 0
         for film in candidates:
-            if len(chosen) >= TARGET:
-                return
-            chosen.setdefault(film["id"], film)
-            if len(chosen) >= TARGET:
+            if film["id"] in chosen:
+                continue
+            chosen[film["id"]] = film
+            added += 1
+            if added >= amount or len(chosen) >= TARGET:
                 return
     # Mainstream anchors: high sitelink counts (a rough visibility proxy, not quality).
     add(popular, 35_000, lambda f: f["sitelinks"])
