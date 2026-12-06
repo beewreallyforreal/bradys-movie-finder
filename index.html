@@ -201,6 +201,19 @@ footer {
   .options { grid-template-columns: repeat(2, 1fr); }
   .hero { padding: 25px 15px 20px; }
 }
+
+.results { margin-top: 30px; display: grid; gap: 14px; }
+.result-card { background:#202020; border:1px solid #484848; border-radius:10px; padding:18px; }
+.result-card h3 { margin:0 0 8px; color:#f0f0f0; font-size:18px; }
+.result-card p { margin:6px 0; color:#aaa; font-size:13px; line-height:1.5; }
+.result-card a { color:#ddd; }
+.result-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+.result-actions select,.result-actions button { background:#292929; color:#ddd; border:1px solid #777; border-radius:6px; padding:8px 10px; }
+.result-actions button { cursor:pointer; }
+.result-actions button:hover { border-color:#fff; color:#fff; }
+.catalogue-status { color:#aaa; text-align:center; line-height:1.6; padding:18px; }
+.catalogue-status a { color:#eee; }
+.count-label { color:#888; text-align:center; font-size:13px; margin:12px 0; }
 </style>
 </head>
 
@@ -315,6 +328,13 @@ footer {
     Movie catalogue connection coming soon.
   </div>
 
+
+  <section class="section" id="movieResultsSection" aria-live="polite">
+    <h2>07 — Your movie matches</h2>
+    <div id="catalogueStatus" class="catalogue-status">The film catalogue will appear here once its first build has completed.</div>
+    <div id="movieCount" class="count-label"></div>
+    <div id="movieResults" class="results"></div>
+  </section>
 </main>
 
 <footer>
@@ -402,6 +422,160 @@ document.getElementById("searchButton").addEventListener("click", () => {
     block: "center"
   });
 });
+</script>
+
+
+<script>
+(() => {
+  const status = document.getElementById("catalogueStatus");
+  const results = document.getElementById("movieResults");
+  const count = document.getElementById("movieCount");
+  const ratingsKey = "bradysMovieRatingsV1";
+  const collectionsKey = "bradysMovieCollectionsV1";
+  const readStore = key => { try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } };
+  const writeStore = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+  let catalogue = null;
+  let loaded = false;
+
+  function selectedValues(group) {
+    return Array.from(document.querySelectorAll('[data-group="' + group + '"] .option.selected'))
+      .map(el => el.textContent.trim());
+  }
+
+  async function loadCatalogue() {
+    if (loaded) return catalogue;
+    status.textContent = "Loading the film catalogue…";
+    const response = await fetch("data/films.json.gz");
+    if (!response.ok) throw new Error("The 100,000-film catalogue has not been built and published yet.");
+    if (!("DecompressionStream" in window)) throw new Error("This browser does not support the compressed catalogue format.");
+    const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+    catalogue = await new Response(stream).json();
+    loaded = true;
+    return catalogue;
+  }
+
+  function matchesFilm(film, filters, ratings, collections) {
+    if (filters.genre.length && !filters.genre.some(g => film.genres.some(x => x.toLowerCase().includes(g.toLowerCase())))) return false;
+    if (filters.subgenre.length && !filters.subgenre.some(g => film.genres.some(x => x.toLowerCase().includes(g.toLowerCase())))) return false;
+    if (filters.company.length && !filters.company.some(c => film.production_companies.some(x => x.toLowerCase().includes(c.toLowerCase())))) return false;
+    if (filters.rating && Number(ratings[film.id] || 0) < filters.rating) return false;
+    if (filters.optional.length && !(collections[film.id] || []).some(x => filters.optional.includes(x))) return false;
+    return true;
+  }
+
+  function makeCard(film, ratings, collections, optionalCategory) {
+    const card = document.createElement("article");
+    card.className = "result-card";
+    const title = document.createElement("h3");
+    title.textContent = film.title + " (" + film.year + ")";
+    card.appendChild(title);
+
+    const details = [
+      film.genres.length ? "Genres: " + film.genres.join(", ") : "",
+      film.countries.length ? "Countries: " + film.countries.join(", ") : "",
+      film.directors.length ? "Director(s): " + film.directors.join(", ") : "",
+      film.production_companies.length ? "Production: " + film.production_companies.join(", ") : ""
+    ].filter(Boolean);
+    details.forEach(line => {
+      const p = document.createElement("p");
+      p.textContent = line;
+      card.appendChild(p);
+    });
+
+    const link = document.createElement("a");
+    link.href = film.wikidata_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Wikidata source ↗";
+    card.appendChild(link);
+
+    const actions = document.createElement("div");
+    actions.className = "result-actions";
+    const label = document.createElement("label");
+    label.textContent = "Your rating: ";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Your personal rating for " + film.title);
+    const blank = document.createElement("option");
+    blank.value = "0"; blank.textContent = "Not rated";
+    select.appendChild(blank);
+    for (let n = 1; n <= 10; n++) {
+      const option = document.createElement("option");
+      option.value = String(n); option.textContent = n + "/10";
+      select.appendChild(option);
+    }
+    select.value = String(ratings[film.id] || 0);
+    select.addEventListener("change", () => {
+      const next = readStore(ratingsKey);
+      if (Number(select.value)) next[film.id] = Number(select.value);
+      else delete next[film.id];
+      writeStore(ratingsKey, next);
+    });
+    label.appendChild(select);
+    actions.appendChild(label);
+
+    if (optionalCategory) {
+      const save = document.createElement("button");
+      const saved = (collections[film.id] || []).includes(optionalCategory);
+      save.textContent = saved ? "Saved to " + optionalCategory : "Save to " + optionalCategory;
+      save.addEventListener("click", () => {
+        const next = readStore(collectionsKey);
+        const tags = new Set(next[film.id] || []);
+        if (tags.has(optionalCategory)) tags.delete(optionalCategory);
+        else tags.add(optionalCategory);
+        next[film.id] = Array.from(tags);
+        writeStore(collectionsKey, next);
+        save.textContent = tags.has(optionalCategory) ? "Saved to " + optionalCategory : "Save to " + optionalCategory;
+      });
+      actions.appendChild(save);
+    }
+    card.appendChild(actions);
+    const reception = document.createElement("p");
+    reception.textContent = "Public perception: not yet assessed — reputation labels will only appear when supported by cited sources.";
+    card.appendChild(reception);
+    return card;
+  }
+
+  document.getElementById("searchButton").addEventListener("click", async () => {
+    results.replaceChildren();
+    count.textContent = "";
+    try {
+      const data = await loadCatalogue();
+      const filters = {
+        genre: selectedValues("Genre"),
+        subgenre: selectedValues("Subgenre"),
+        perception: selectedValues("Perception"),
+        company: selectedValues("Company"),
+        optional: selectedValues("Optional"),
+        rating: Number(window.rating || 0)
+      };
+      if (filters.perception.length) {
+        status.textContent = "Public-perception labels are not populated yet. This filter is intentionally unavailable until each label has reliable, attributable evidence.";
+        return;
+      }
+      const ratings = readStore(ratingsKey);
+      const collections = readStore(collectionsKey);
+      const matches = data.films.filter(film => matchesFilm(film, filters, ratings, collections));
+      status.textContent = matches.length ? "Showing matches from the Wikidata film catalogue." : "No films match every selected filter. Try removing one or more filters.";
+      count.textContent = matches.length.toLocaleString() + " matching films • " + data.actual_count.toLocaleString() + " films in catalogue";
+      matches.slice(0, 100).forEach(film => results.appendChild(makeCard(film, ratings, collections, filters.optional[0] || "")));
+      if (matches.length > 100) {
+        const note = document.createElement("p");
+        note.className = "catalogue-status";
+        note.textContent = "Showing the first 100 matches. Narrow your filters to see more relevant results.";
+        results.appendChild(note);
+      }
+      document.getElementById("movieResultsSection").scrollIntoView({behavior:"smooth",block:"start"});
+    } catch (error) {
+      status.textContent = error.message + " Open the repository's Actions tab and run “Build film catalogue”.";
+      const a = document.createElement("a");
+      a.href = "https://github.com/beewreallyforreal/bradys-movie-finder/actions/workflows/build-catalogue.yml";
+      a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = "Open the catalogue build workflow ↗";
+      status.appendChild(document.createElement("br"));
+      status.appendChild(a);
+    }
+  });
+})();
 </script>
 
 </body>
