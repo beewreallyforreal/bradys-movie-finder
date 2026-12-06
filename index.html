@@ -29,14 +29,8 @@ body {
 }
 
 .hero {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: rgba(23,23,23,.97);
   text-align: center;
   padding: 36px 20px 25px;
-  border-bottom: 1px solid #303030;
-  transition: padding .35s ease;
 }
 
 .hero h1 {
@@ -59,19 +53,12 @@ body {
               margin .35s ease;
 }
 
-.hero.compact {
-  padding: 12px 20px;
-}
-
-.hero.compact h1 {
-  font-size: 23px;
-  margin: 0;
-}
-
-.hero.compact .intro {
-  max-height: 0;
-  opacity: 0;
-  margin: 0 auto;
+.scrolling-divider {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 1px;
+  background: #303030;
 }
 
 main {
@@ -229,6 +216,7 @@ footer {
     perception and pre-existing labelling.
   </p>
 </header>
+<div class="scrolling-divider" aria-hidden="true"></div>
 
 <main>
 
@@ -354,51 +342,36 @@ document.querySelectorAll(".options").forEach(group => {
     button.addEventListener("click", () => {
       const value = button.textContent.trim();
 
-      if (isOptional) {
+      if (isOptional && button.classList.contains("selected")) {
         // Optional category can be selected and deselected.
-        if (button.classList.contains("selected")) {
-          button.classList.remove("selected");
-          delete selections[groupName];
-        } else {
-          group.querySelectorAll(".option").forEach(option =>
-            option.classList.remove("selected")
-          );
-          button.classList.add("selected");
-          selections[groupName] = [value];
-        }
-      } else {
-        // Main selections stay selected once clicked.
-        if (!button.classList.contains("selected")) {
-          button.classList.add("selected");
-          if (!selections[groupName]) selections[groupName] = [];
-          selections[groupName].push(value);
-        }
+        button.classList.remove("selected");
+        delete selections[groupName];
+        return;
       }
+
+      // Each filter section keeps one independent selection.
+      group.querySelectorAll(".option").forEach(option =>
+        option.classList.remove("selected")
+      );
+      button.classList.add("selected");
+      selections[groupName] = [value];
     });
   });
 });
 
-// Star rating: selecting a star lights up all stars before it.
+// Star rating: selecting a star highlights that rating only.
 document.querySelectorAll(".star").forEach(star => {
   star.addEventListener("click", () => {
     rating = Number(star.dataset.value);
 
     document.querySelectorAll(".star").forEach(item => {
       const value = Number(item.dataset.value);
-      item.classList.toggle("active", value <= rating);
+      item.classList.toggle("active", value === rating);
     });
 
     document.getElementById("ratingLabel").textContent =
       "Minimum rating: " + rating + "/10";
   });
-});
-
-// Scroll behavior: collapse the introduction.
-window.addEventListener("scroll", () => {
-  document.getElementById("hero").classList.toggle(
-    "compact",
-    window.scrollY > 80
-  );
 });
 
 // Demo search summary. This does not connect a real movie database.
