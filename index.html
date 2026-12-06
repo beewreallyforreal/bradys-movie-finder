@@ -219,8 +219,8 @@ main {
     I love movies, and I love watching new movies. To me it doesn't
     matter what category they fit into, but sometimes I am looking
     for something specific. I created this website in order to allow
-    people to craft the movie they want based off of popular
-    perception and pre-existing labelling.
+    people to find movies that fit their tastes using genre, production,
+    personal ratings, and other preferences.
   </p>
 </header>
 <div class="scrolling-divider" aria-hidden="true"></div>
@@ -248,21 +248,7 @@ main {
   </section>
 
   <section class="section">
-    <h2>03 — Public perception</h2>
-    <div class="options" data-group="Perception">
-      <button class="option">Cult Classic</button>
-      <button class="option">Critically Acclaimed</button>
-      <button class="option">Underrated</button>
-      <button class="option">Nostalgic</button>
-      <button class="option">Divisive</button>
-      <button class="option">Audience Favorite</button>
-      <button class="option">Forgotten Gem</button>
-      <button class="option">Influential</button>
-    </div>
-  </section>
-
-  <section class="section">
-    <h2>04 — Production company</h2>
+    <h2>03 — Production company</h2>
     <div class="options" data-group="Company">
       <button class="option">Marvel</button>
       <button class="option">DC</button>
@@ -276,7 +262,7 @@ main {
   </section>
 
   <section class="section">
-    <h2>05 — Personal rating</h2>
+    <h2>04 — Personal rating</h2>
     <div class="rating" id="rating">
       <button class="star" data-value="1">★</button>
       <button class="star" data-value="2">★</button>
@@ -295,7 +281,7 @@ main {
   </section>
 
   <section class="section">
-    <h2>06 — Optional category</h2>
+    <h2>05 — Optional category</h2>
     <div class="options" data-group="Optional" data-optional="true">
       <button class="option">Favourites</button>
       <button class="option">Comfort Movies</button>
@@ -306,7 +292,7 @@ main {
 
 
   <section class="section">
-    <h2>07 — Choose how niche</h2>
+    <h2>06 — Choose how niche</h2>
     <div class="nicheness-control">
       <input class="nicheness-range" id="nichenessRange" type="range" min="0" max="2" step="1" value="1" aria-label="Choose movie visibility: popular, broad, or niche">
       <div class="nicheness-labels" id="nichenessLabels">
@@ -330,7 +316,7 @@ main {
 
 
   <section class="section" id="movieResultsSection" aria-live="polite">
-    <h2>08 — Your movie matches</h2>
+    <h2>07 — Your movie matches</h2>
     <div id="catalogueStatus" class="catalogue-status">The film catalogue will appear here once its first build has completed.</div>
     <div id="movieCount" class="count-label"></div>
     <div id="movieResults" class="results"></div>
@@ -600,9 +586,6 @@ document.getElementById("searchButton").addEventListener("click", () => {
       actions.appendChild(save);
     }
     card.appendChild(actions);
-    const reception = document.createElement("p");
-    reception.textContent = "Public perception: not yet assessed — reputation labels will only appear when supported by cited sources.";
-    card.appendChild(reception);
     return card;
   }
 
@@ -614,16 +597,11 @@ document.getElementById("searchButton").addEventListener("click", () => {
       const filters = {
         genre: selectedValues("Genre"),
         subgenre: selectedValues("Subgenre"),
-        perception: selectedValues("Perception"),
         company: selectedValues("Company"),
         optional: selectedValues("Optional"),
         rating: Number(rating || 0),
         nicheness: nicheness
       };
-      if (filters.perception.length) {
-        status.textContent = "Public-perception labels are not populated yet. This filter is intentionally unavailable until each label has reliable, attributable evidence.";
-        return;
-      }
       const ratings = readStore(ratingsKey);
       const collections = readStore(collectionsKey);
       const matches = data.films.filter(film => film.nichenessBand === filters.nicheness && matchesFilm(film, filters, ratings, collections));
