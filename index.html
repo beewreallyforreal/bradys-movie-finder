@@ -196,7 +196,7 @@ main {
 .count-label { color:#888; text-align:center; font-size:13px; margin:12px 0; }
 
 .nicheness-control { max-width:760px; margin:0 auto; padding:18px 20px; background:#202020; border:1px solid #484848; border-radius:10px; }
-.nicheness-range { width:100%; margin:18px 0 10px; accent-color:#e0c34a; cursor:pointer; }
+.nicheness-range { width:100%; margin:18px 0 10px; accent-color:var(--nicheness-color,#e0c34a); cursor:pointer; }
 .nicheness-labels { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; font-size:13px; }
 .nicheness-labels span { padding:9px 5px; border:1px solid #555; border-radius:7px; color:#aaa; }
 .nicheness-labels .popular { border-color:#398b54; color:#80d99a; }
@@ -462,6 +462,7 @@ document.getElementById("searchButton").addEventListener("click", () => {
   const nichenessLabels = Array.from(document.querySelectorAll("#nichenessLabels span"));
   range.addEventListener("input", () => {
     nicheness = Number(range.value);
+    range.style.setProperty("--nicheness-color", ["#45b66a", "#e0c34a", "#d95353"][nicheness]);
     nichenessCurrent.textContent = nichenessDescriptions[nicheness];
     nichenessLabels.forEach((label, index) => label.classList.toggle("active", index === nicheness));
   });
