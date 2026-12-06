@@ -237,16 +237,7 @@ footer {
 
   <section class="section">
     <h2>02 — Choose a subgenre</h2>
-    <div class="options" data-group="Subgenre">
-      <button class="option">Psychological</button>
-      <button class="option">Slasher</button>
-      <button class="option">Supernatural</button>
-      <button class="option">Found Footage</button>
-      <button class="option">Body Horror</button>
-      <button class="option">Creature Feature</button>
-      <button class="option">Folk Horror</button>
-      <button class="option">Cosmic Horror</button>
-    </div>
+    <div class="options" data-group="Subgenre" id="subgenreOptions"></div>
   </section>
 
   <section class="section">
@@ -278,7 +269,7 @@ footer {
   </section>
 
   <section class="section">
-    <h2>05 — Minimum personal rating</h2>
+    <h2>05 — Personal rating</h2>
     <div class="rating" id="rating">
       <button class="star" data-value="1">★</button>
       <button class="star" data-value="2">★</button>
@@ -332,30 +323,59 @@ footer {
 <script>
 const selections = {};
 let rating = 0;
+const subgenresByGenre = {
+  "Horror": ["Psychological", "Slasher", "Supernatural", "Found Footage", "Body Horror", "Creature Feature", "Folk Horror", "Cosmic Horror"],
+  "Comedy": ["Irreverent", "Coming of Age", "Romantic Comedy", "Satire", "Screwball", "Dark Comedy"],
+  "Action": ["Martial Arts", "Heist", "Buddy Cop", "Spy", "Disaster", "Superhero"],
+  "Drama": ["Coming of Age", "Courtroom", "Historical", "Family", "Social Realism"],
+  "Thriller": ["Psychological", "Crime", "Political", "Mystery", "Techno-Thriller"],
+  "Romance": ["Romantic Comedy", "Period Romance", "Second Chance", "Forbidden Love"],
+  "Sci-Fi": ["Space Opera", "Cyberpunk", "Time Travel", "Dystopian", "Alien Invasion"],
+  "Fantasy": ["High Fantasy", "Dark Fantasy", "Fairy Tale", "Portal Fantasy"],
+  "Animation": ["Family", "Stop Motion", "Anime", "Musical", "Adventure"]
+};
+
+function renderSubgenres(genre) {
+  const group = document.getElementById("subgenreOptions");
+  group.replaceChildren();
+  delete selections.Subgenre;
+
+  (subgenresByGenre[genre] || []).forEach(value => {
+    const button = document.createElement("button");
+    button.className = "option";
+    button.textContent = value;
+    group.appendChild(button);
+  });
+}
 
 // Category selection
 document.querySelectorAll(".options").forEach(group => {
   const groupName = group.dataset.group;
   const isOptional = group.dataset.optional === "true";
 
-  group.querySelectorAll(".option").forEach(button => {
-    button.addEventListener("click", () => {
-      const value = button.textContent.trim();
+  group.addEventListener("click", event => {
+    const button = event.target.closest(".option");
+    if (!button || !group.contains(button)) return;
+    const value = button.textContent.trim();
+    const previousGenre = selections.Genre?.[0];
 
-      if (isOptional && button.classList.contains("selected")) {
-        // Optional category can be selected and deselected.
-        button.classList.remove("selected");
-        delete selections[groupName];
-        return;
-      }
+    if (isOptional && button.classList.contains("selected")) {
+      // Optional category can be selected and deselected.
+      button.classList.remove("selected");
+      delete selections[groupName];
+      return;
+    }
 
-      // Each filter section keeps one independent selection.
-      group.querySelectorAll(".option").forEach(option =>
-        option.classList.remove("selected")
-      );
-      button.classList.add("selected");
-      selections[groupName] = [value];
-    });
+    // Each filter section keeps one independent selection.
+    group.querySelectorAll(".option").forEach(option =>
+      option.classList.remove("selected")
+    );
+    button.classList.add("selected");
+    selections[groupName] = [value];
+
+    if (groupName === "Genre" && previousGenre !== value) {
+      renderSubgenres(value);
+    }
   });
 });
 
@@ -370,7 +390,7 @@ document.querySelectorAll(".star").forEach(star => {
     });
 
     document.getElementById("ratingLabel").textContent =
-      "Minimum rating: " + rating + "/10";
+      "Rating: " + rating + "/10 (matches ±1 star)";
   });
 });
 
@@ -382,7 +402,7 @@ document.getElementById("searchButton").addEventListener("click", () => {
     output.push(group + ": " + values.join(", "));
   }
 
-  if (rating) output.push("Minimum rating: " + rating + "/10");
+  if (rating) output.push("Personal rating: " + rating + "/10 (±1 star)");
 
   document.getElementById("summary").textContent =
     output.length
@@ -447,7 +467,8 @@ document.getElementById("searchButton").addEventListener("click", () => {
     if (filters.genre.length && !filters.genre.some(g => hasTerm(film.genres, g))) return false;
     if (filters.subgenre.length && !filters.subgenre.some(g => hasTerm(film.subgenres, g))) return false;
     if (filters.company.length && !filters.company.some(c => film.production_companies.some(x => x.toLowerCase().includes(c.toLowerCase())))) return false;
-    if (filters.rating && Number(ratings[film.id] || 0) < filters.rating) return false;
+    const filmRating = Number(ratings[film.id] || 0);
+    if (filters.rating && (!filmRating || Math.abs(filmRating - filters.rating) > 1)) return false;
     if (filters.optional.length && !(collections[film.id] || []).some(x => filters.optional.includes(x))) return false;
     return true;
   }
