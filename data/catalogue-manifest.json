@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-06T09:11:27.889526+00:00",
+  "target_count": 100000,
+  "actual_count": 100000,
+  "selection_method": {
+    "mainstream": "Visibility proxy: Wikidata sitelink count",
+    "niche": "Lower visibility plus richer genre/production metadata",
+    "breadth": "Stratified across release decade, country, and genre",
+    "warning": "Sitelinks are a coverage/visibility proxy, not a popularity or quality rating."
+  },
+  "source": "Wikidata Query Service; structured data is CC0"
+}
