@@ -1,5 +1,7 @@
 {
-  "generated_at": "2026-12-06T09:11:27.889526+00:00",
+  "generated_at": "2027-01-01T14:51:48.821508+00:00",
+  "tmdb_id_count": 73533,
+  "tmdb_id_coverage_percent": 73.53,
   "target_count": 100000,
   "actual_count": 100000,
   "selection_method": {
